@@ -71,7 +71,7 @@ func TestMaxChunks(t *testing.T) {
 		data []int
 		want int
 	}{
-		{name: "неинициализированный-слайс", data: nil, want: 0},
+		{name: "неинициализированный слайс", data: nil, want: 0},
 		{name: "пустой слайс", data: []int{}, want: 0},
 		{name: "один элемент", data: []int{42}, want: 42},
 		{name: "элементов меньше, чем частей", data: []int{3, 1, 4, 1, 5}, want: 5},
