@@ -2,39 +2,92 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
+	"sync"
+	"time"
 )
 
 const (
-	SIZE   = 100_000_000
+	SIZE = 100_000_000
 	CHUNKS = 8
+	maxElementValue = 1_000_000_000
 )
 
-// generateRandomElements generates random elements.
+// если size <= 0, пустой слайс
 func generateRandomElements(size int) []int {
-	// ваш код здесь
+	if size <= 0 {
+		return []int{}
+	}
+
+	data := make([]int, size)
+	for i := range data {
+		// положительные числа
+		data[i] = rand.Intn(maxElementValue) + 1
+	}
+
+	return data
 }
 
-// maximum returns the maximum number of elements.
 func maximum(data []int) int {
-	// ваш код здесь
+	if len(data) == 0 {
+		return 0
+	}
+
+	maxValue  := data[0]
+	for _, value := range data[1:] {
+		if value > maxValue  {
+			maxValue = value
+		}
+	}
+
+	return maxValue 
 }
 
-// maxChunks returns the maximum number of elements in a chunks.
+// делится на несколько частей, ищутся локальные максимумы
 func maxChunks(data []int) int {
-	// ваш код здесь
+	if len(data) == 0 {
+		return 0
+	}
+
+	chunkSize := len(data) / CHUNKS
+	if chunkSize == 0 {
+		// элементов меньше, чем частей
+		return maximum(data)
+	}
+
+	chunkMaxima := make([]int, CHUNKS)
+	var wg sync.WaitGroup
+	for i := 0; i < CHUNKS; i++ {
+		start := i * chunkSize
+		end := start + chunkSize
+		if i == CHUNKS-1 {
+			// остаток
+			end = len(data)
+		}
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			chunkMaxima[i] = maximum(data[start:end])
+		}()
+	}
+	wg.Wait()
+
+	return maximum(chunkMaxima)
 }
 
 func main() {
-	fmt.Printf("Генерируем %d целых чисел", SIZE)
-	// ваш код здесь
-
+	fmt.Printf("Генерируем %d целых чисел\n", SIZE)
+	data := generateRandomElements(SIZE)
 	fmt.Println("Ищем максимальное значение в один поток")
-	// ваш код здесь
+	start := time.Now()
+	maxValue := maximum(data)
+	elapsed := time.Since(start).Microseconds()
+	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d мкс\n", maxValue, elapsed)
 
-	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
-
-	fmt.Printf("Ищем максимальное значение в %d потоков", CHUNKS)
-	// ваш код здесь
-
-	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
+	fmt.Printf("Ищем максимальное значение в %d потоков\n", CHUNKS)
+	start = time.Now()
+	maxValue = maxChunks(data)
+	elapsed = time.Since(start).Microseconds()
+	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d мкс\n", maxValue, elapsed)
 }
